@@ -25,6 +25,8 @@ class Api {
 			'client_secret':dotenv.env['USCIS_CLIENT_SECRET']!
 		});
 
+		if (res.statusCode != 200) {throw Exception('Token request failed: ${res.statusCode}');}
+
 		final data = jsonDecode(res.body);
 		final expiry = int.parse(data['expires_in'].toString()); //in seconds
 				
@@ -40,11 +42,15 @@ class Api {
 		final res = await http.get(Uri.parse('${dotenv.env['USCIS_CASE_STATUS_URL']}/$receipt'),
 		headers: {'Authorization':'Bearer $token'});
 
+		if (res.statusCode != 200) {throw Exception('Case request failed: ${res.statusCode}');}
+
 		return Case.fromJson(jsonDecode(res.body));
 	}
 
 	Future<List<ProcessTime>> getProcTimes(String form) async{
 		final res = await http.get(Uri.parse('https://immigrationtimes.org/api/v1/${form.toLowerCase()}.json'));
+		if (res.statusCode != 200) {throw Exception('Process times request failed: ${res.statusCode}');}
+
 		final data = jsonDecode(res.body);
 
 		if(data['status'] == 'ok') {

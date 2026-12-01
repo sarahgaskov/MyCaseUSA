@@ -48,18 +48,45 @@ class DashboardPageState extends State<DashboardPage>{
         'office': '',
     };
 
-    //TODO: add "String receipt" arg
+    void showMessage(String text) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+
     Future<void> addCase(String receipt) async {
         final prefs = await SharedPreferences.getInstance();
         final receipts = prefs.getStringList('receipts') ?? [];
 
-        //TODO: check if even valid case/receipt -- in api.dart
-        if (!receipts.contains(receipt)) {
-            final newReceipts = [...receipts, receipt];
-            await prefs.setStringList('receipts', newReceipts);
+        if (receipts.contains(receipt)) {
+            showMessage('$receipt is already added');
+            return;
         }
 
+        // fetch first so an invalid receipt is never saved
+        try {
+            await api.getCase(receipt);
+        } catch (e) {
+            showMessage('Could not add $receipt');
+            return;
+        }
+
+        await prefs.setStringList('receipts', [...receipts, receipt]);
+
         await refresh(); //so that the new cases are pulled
+    }
+
+    Future<void> removeCase(String receipt) async {
+        final prefs = await SharedPreferences.getInstance();
+        final receipts = prefs.getStringList('receipts') ?? [];
+        await prefs.setStringList('receipts', receipts.where((r) => r != receipt).toList());
+
+        final personal = jsonDecode(prefs.getString('personal') ?? '{}');
+        personal.remove(receipt);
+        await prefs.setString('personal', jsonEncode(personal));
+
+        setState(() {
+            cases.remove(receipt);
+            casePersonal.remove(receipt);
+        });
     }
 
     @override
@@ -163,7 +190,7 @@ class DashboardPageState extends State<DashboardPage>{
             try {
                 updated[receipt] = await api.getCase(receipt);
             } catch(e) {
-                //TODO: handle later
+                showMessage('Could not refresh $receipt');
             }
         }
 
@@ -211,17 +238,43 @@ class DashboardPageState extends State<DashboardPage>{
             child: ListTile(
                 title: Text(nickname.isEmpty ? linkedCase.form : nickname),
                 subtitle: Text(linkedCase.status),
-                trailing: IconButton(
-                    icon: const Icon(Icons.edit),
-                    tooltip: 'Edit case',
-                    onPressed: () async {
-                        await Navigator.of(context).push(
-                            MaterialPageRoute(builder: (context) => CaseEditPage(linkedCase: linkedCase)),
-                        );
-                        await loadPersonal();
-                        setState(() {});
-                    },
-                ),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                        icon: const Icon(Icons.edit),
+                        tooltip: 'Edit case',
+                        onPressed: () async {
+                            await Navigator.of(context).push(
+                                MaterialPageRoute(builder: (context) => CaseEditPage(linkedCase: linkedCase)),
+                            );
+                            await loadPersonal();
+                            setState(() {});
+                        },
+                    ),
+                    IconButton(
+                        icon: const Icon(Icons.delete),
+                        tooltip: 'Remove case',
+                        onPressed: () async {
+                            final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (dialogContext) => AlertDialog(
+                                    title: const Text('Remove case?'),
+                                    content: Text('Remove ${linkedCase.receipt} from your list?'),
+                                    actions: [
+                                        TextButton(
+                                            onPressed: () => Navigator.of(dialogContext).pop(false),
+                                            child: const Text('Cancel'),
+                                        ),
+                                        TextButton(
+                                            onPressed: () => Navigator.of(dialogContext).pop(true),
+                                            child: const Text('Remove'),
+                                        ),
+                                    ],
+                                ),
+                            );
+                            if (confirmed == true) {await removeCase(linkedCase.receipt);}
+                        },
+                    ),
+                ]),
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (context) => CaseDetailsPage(linkedCase: linkedCase, casePersonal: casePersonal[linkedCase.receipt]!, onRefresh: refresh)),
                 ),

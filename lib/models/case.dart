@@ -23,6 +23,7 @@ class Case {
 	//make case from json
 	factory Case.fromJson(Map<String, dynamic> json) {
 		final newCase = json['case_status'];
+		if (newCase == null) {throw Exception('Response has no case_status');}
 		
 		return Case(
 			receipt: newCase['receiptNumber'] ?? '',

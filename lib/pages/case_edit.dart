@@ -60,19 +60,39 @@ class CaseEditPageState extends State<CaseEditPage> {
         await prefs.setString('personal', jsonEncode(personal));
     }
 
-    Future<void> loadTimes() async {
-        List<ProcessTime> list = await getTimes();
+    bool timesFailed = false;
 
-        setState(() {
-            timeList = list;
-        });
+    Future<void> loadTimes() async {
+        try {
+            List<ProcessTime> list = await getTimes();
+            setState(() {
+                timeList = list;
+            });
+        } catch (e) {
+            setState(() {
+                timesFailed = true;
+            });
+        }
     }
 
     @override
     Widget build(BuildContext context) {
         return Scaffold(
             appBar: AppBar(title: const Text('Edit Case')),
-            body: timeList == null || tempPersonal == null ? const Center(child: CircularProgressIndicator())
+            body: timesFailed ? Center(child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                        const Text('Could not load processing times'),
+                        TextButton(
+                            onPressed: () {
+                                setState(() => timesFailed = false);
+                                loadTimes();
+                            },
+                            child: const Text('Retry'),
+                        ),
+                    ],
+                ))
+                : timeList == null || tempPersonal == null ? const Center(child: CircularProgressIndicator())
                 : Padding(
                     padding: EdgeInsets.all(16.0),
 
