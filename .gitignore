@@ -7,3 +7,7 @@
 /build
 /macos
 /windows
+
+.flutter-plugins-dependencies
+.idea/
+*.iml
