@@ -5,3 +5,5 @@
 # dart
 /.dart_tool
 /build
+/macos
+/windows
