@@ -63,7 +63,7 @@ class DashboardPageState extends State<DashboardPage>{
 
         // fetch first so an invalid receipt is never saved
         try {
-            await api.getCase(receipt);
+            Case.fromJson(await api.getCaseJson(receipt));
         } catch (e) {
             showMessage('Could not add $receipt');
             return;
@@ -83,6 +83,10 @@ class DashboardPageState extends State<DashboardPage>{
         personal.remove(receipt);
         await prefs.setString('personal', jsonEncode(personal));
 
+        final caseData = jsonDecode(prefs.getString('caseData') ?? '{}');
+        caseData.remove(receipt);
+        await prefs.setString('caseData', jsonEncode(caseData));
+
         setState(() {
             cases.remove(receipt);
             casePersonal.remove(receipt);
@@ -97,7 +101,29 @@ class DashboardPageState extends State<DashboardPage>{
 
     Future<void> loadCases() async {
         await loadPersonal();
+        await loadSavedCases();
         await refresh();
+    }
+
+    // show last saved data right away, refresh updates it after
+    Future<void> loadSavedCases() async {
+        final prefs = await SharedPreferences.getInstance();
+        final caseData = jsonDecode(prefs.getString('caseData') ?? '{}');
+
+        setState(() {
+            for (final entry in caseData.entries) {
+                cases[entry.key] = Case.fromJson(entry.value);
+                casePersonal[entry.key] ??= newCasePersonal();
+            }
+        });
+    }
+
+    Future<void> saveCases(Map<String, dynamic> fetched) async {
+        final prefs = await SharedPreferences.getInstance();
+        final caseData = jsonDecode(prefs.getString('caseData') ?? '{}');
+
+        caseData.addAll(fetched);
+        await prefs.setString('caseData', jsonEncode(caseData));
     }
 
     Future<void> loadPersonal() async {
@@ -113,6 +139,7 @@ class DashboardPageState extends State<DashboardPage>{
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove('receipts');
         await prefs.remove('personal');
+        await prefs.remove('caseData');
 
         setState(() {
             cases.clear();
@@ -184,15 +211,19 @@ class DashboardPageState extends State<DashboardPage>{
         setState(() { _refreshing = true; });
 
         final updated = <String, Case>{};
-        //TODO: add failed too
+        final fetched = <String, dynamic>{};
 
         for (var receipt in receipts) {
             try {
-                updated[receipt] = await api.getCase(receipt);
+                final json = await api.getCaseJson(receipt);
+                updated[receipt] = Case.fromJson(json);
+                fetched[receipt] = json;
             } catch(e) {
                 showMessage('Could not refresh $receipt');
             }
         }
+
+        await saveCases(fetched);
 
         setState(() {
             _refreshing = false;

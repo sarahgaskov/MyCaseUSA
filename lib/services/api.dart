@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
-import '../models/case.dart';
 import '../models/process_time.dart';
 
 // instance is a temporary persistent connection
@@ -36,7 +35,8 @@ class Api {
 		return _token!;
 	}
 
-	Future<Case> getCase(String receipt) async {
+	// raw json so it can be saved as is
+	Future<Map<String, dynamic>> getCaseJson(String receipt) async {
 		final token = await _getToken();
 		
 		final res = await http.get(Uri.parse('${dotenv.env['USCIS_CASE_STATUS_URL']}/$receipt'),
@@ -44,7 +44,7 @@ class Api {
 
 		if (res.statusCode != 200) {throw Exception('Case request failed: ${res.statusCode}');}
 
-		return Case.fromJson(jsonDecode(res.body));
+		return jsonDecode(res.body);
 	}
 
 	Future<List<ProcessTime>> getProcTimes(String form) async{
