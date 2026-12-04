@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 import '../models/case.dart';
 import '../models/process_time.dart';
 import '../services/api.dart';
@@ -164,8 +167,21 @@ class CaseEditPageState extends State<CaseEditPage> {
                         }
                     }
 
-                    return dropdown('office', offices,
-                        (value) => setState(() => tempPersonal!['office'] = value ?? '')
+                    return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                            dropdown('office', offices,
+                                (value) => setState(() => tempPersonal!['office'] = value ?? '')
+                            ),
+
+                            // only for location-based categories (field offices)
+                            if (offices.keys.any((office) => !nationalOffices.contains(office)))
+                                TextButton.icon(
+                                    icon: const Icon(Icons.my_location),
+                                    label: const Text('Use my location'),
+                                    onPressed: () => officeFromLocation(offices),
+                                ),
+                        ],
                     );
                 }
             default:
@@ -176,6 +192,40 @@ class CaseEditPageState extends State<CaseEditPage> {
         }
         
     }
+
+    // pick the field office for the users zip code
+    Future<void> officeFromLocation(Map<String, String> offices) async {
+        String office = '';
+
+        try {
+            await Geolocator.requestPermission();
+            final position = await Geolocator.getCurrentPosition(
+                locationSettings: const LocationSettings(accuracy: LocationAccuracy.low),
+            );
+
+            final places = await Geocoding().placemarkFromCoordinates(position.latitude, position.longitude);
+            final zip = places.isEmpty ? '' : places.first.postalCode ?? '';
+
+            // each line is zip,office
+            final zipOffices = await rootBundle.loadString('assets/zip_offices.csv');
+            for (final line in zipOffices.split('\n')) {
+                final cols = line.trim().split(',');
+                if (cols.length == 2 && cols[0] == zip) {
+                    office = cols[1];
+                    break;
+                }
+            }
+        } catch (e) {}
+
+        if (offices.containsKey(office)) {
+            setState(() => tempPersonal!['office'] = office);
+        } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Could not find an office for your location')),
+            );
+        }
+    }
+
 
     Widget dropdown(String field, Map<String, String> items, ValueChanged<String?> onChanged) {
         final id = tempPersonal![field]!;
@@ -190,6 +240,7 @@ class CaseEditPageState extends State<CaseEditPage> {
         }
 
         return DropdownButtonFormField<String>(
+            key: ValueKey('$field-$id'),
             initialValue: items.containsKey(id) ? id : null,
             
             isExpanded: true,

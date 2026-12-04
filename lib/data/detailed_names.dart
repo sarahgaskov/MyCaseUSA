@@ -1,3 +1,6 @@
+// offices not tied to where the applicant lives
+const List<String> nationalOffices = ['EFC', 'FOD', 'IPO', 'NBC', 'SCD'];
+
 // get office nsame from code
 const Map<String, String> officeNames = {
     // national
