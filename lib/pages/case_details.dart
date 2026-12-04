@@ -21,7 +21,8 @@ class CaseDetailsPage extends StatelessWidget {
         final List<Widget> sections = [
             formCard(linkedCase.receipt, linkedCase.form, casePersonal['nickname']!),
             ...statusSection(linkedCase.status, linkedCase.updated, linkedCase.description),
-            ...eventSection(events)
+            ...eventSection(events),
+            ...timeSection(casePersonal['lower'] ?? '', casePersonal['upper'] ?? '', linkedCase.submitted),
         ];
 
         return Scaffold(
@@ -173,6 +174,56 @@ class CaseDetailsPage extends StatelessWidget {
                     ),
                 );
             },
+        );
+    }
+
+    // 4 - processing tiem section\
+
+    List<Widget> timeSection(String lower, String upper, String submitted) {
+        return [
+            sectionTitle('Processing Time Estimate'),
+            processingCard(lower, upper, submitted),
+        ];
+    }
+
+    Card processingCard(String lower, String upper, String submitted) {
+        final low = double.tryParse(lower);
+        final high = double.tryParse(upper);
+
+        if (low == null || high == null || high <= 0) {
+            return Card(child: ListTile(title: Text('Set a category and field office in edit to see an estimate')));
+        }
+
+        final parts = submitted.split(' ').first.split('-');
+        final filed = parts.length == 3 ? DateTime.tryParse('${parts[2]}-${parts[0]}-${parts[1]}') : null;
+        final elapsed = filed == null ? 0.0 : DateTime.now().difference(filed).inDays / 30;
+
+        return Card(
+            elevation: 1,
+            child: Padding(
+                padding: EdgeInsets.all(16.0),
+
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                        Text('${low.round()} to ${high.round()} months', style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                        )),
+
+                        if (filed != null) ...[
+                            SizedBox(height: 8),
+                            LinearProgressIndicator(value: (elapsed / high).clamp(0.0, 1.0)),
+                            SizedBox(height: 4),
+                            
+                            Text('${elapsed.round()} of up to ${high.round()} months since filing', style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                            )),
+                        ],
+                    ],
+                ),
+            ),
         );
     }
 }

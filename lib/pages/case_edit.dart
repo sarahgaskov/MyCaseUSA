@@ -56,6 +56,12 @@ class CaseEditPageState extends State<CaseEditPage> {
         final prefs = await SharedPreferences.getInstance();
         final personal = jsonDecode(prefs.getString('personal') ?? '{}');
 
+        //keep matching range so details page can show it
+        final match = timeList!.where((t) => t.category == tempPersonal!['category'] && t.office == tempPersonal!['office']);
+        
+        tempPersonal!['lower'] = match.isEmpty ? '' : match.first.lowerMonths.toString();
+        tempPersonal!['upper'] = match.isEmpty ? '' : match.first.upperMonths.toString();
+
         personal[linkedCase.receipt] = tempPersonal;
         await prefs.setString('personal', jsonEncode(personal));
     }
@@ -100,7 +106,7 @@ class CaseEditPageState extends State<CaseEditPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
 
                         children:[
-                            for(final field in tempPersonal!.keys)
+                            for(final field in titles.keys)
                                 Padding(
                                     padding: EdgeInsets.only(bottom: 16.0),
 

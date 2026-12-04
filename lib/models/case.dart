@@ -7,6 +7,7 @@ class Case {
 	final String status;
 	final String description;
 	final String updated;
+	final String submitted;
 
 	final List<Event> events;
 
@@ -16,6 +17,7 @@ class Case {
 		required this.status,
 		required this.description,
 		this.updated = '',
+		this.submitted = '',
 		required this.events,
 	});
 
@@ -31,6 +33,7 @@ class Case {
 			status: newCase['current_case_status_text_en'] ?? '',
 			description: newCase['current_case_status_desc_en'] ?? '',
 			updated: newCase['modifiedDate'] ?? '',
+			submitted: newCase['submittedDate'] ?? '',
 
 			events: (newCase['hist_case_status'] as List? ?? [])
 				.map((e) => Event.fromJson(e))
