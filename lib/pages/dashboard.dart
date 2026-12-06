@@ -35,11 +35,24 @@ class DashboardPageState extends State<DashboardPage>{
 				Event(date: '2026-11-01', text: 'Case Was Filed'),
 			],
 		),
+		// n-400 is location based, for testing the office location button
+		'TEST0000000002': Case(
+			receipt: 'TEST0000000002',
+			form: 'N-400',
+			status: 'Case Was Received',
+			description: 'On June 2, 2026, we received your Form N-400, Application for Naturalization, Receipt Number TEST0000000002, and sent you the receipt notice that describes how we will process your case.',
+			updated: '06-02-2026 10:30:00',
+			submitted: '06-02-2026 10:30:00',
+			events: [
+				Event(date: '2026-06-02', text: 'Case Was Received'),
+			],
+		),
 	};
 
     //todo remove temporary test
     final Map<String, Map<String, String>> casePersonal = {
         'TEST0000000001': newCasePersonal(),
+        'TEST0000000002': newCasePersonal(),
     };
 
     // every case gets all personal fields

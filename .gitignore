@@ -11,3 +11,5 @@
 .flutter-plugins-dependencies
 .idea/
 *.iml
+/android
+/ios

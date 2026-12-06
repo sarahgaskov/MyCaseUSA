@@ -200,11 +200,13 @@ class CaseEditPageState extends State<CaseEditPage> {
         try {
             await Geolocator.requestPermission();
             final position = await Geolocator.getCurrentPosition(
-                locationSettings: const LocationSettings(accuracy: LocationAccuracy.low),
+                // time limit so it stops waiting if no location is found
+                locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)),
             );
 
             final places = await Geocoding().placemarkFromCoordinates(position.latitude, position.longitude);
             final zip = places.isEmpty ? '' : places.first.postalCode ?? '';
+            debugPrint('location: ${position.latitude}, ${position.longitude} -> zip: "$zip"'); // TODO: remove after testing
 
             // each line is zip,office
             final zipOffices = await rootBundle.loadString('assets/zip_offices.csv');
@@ -215,7 +217,9 @@ class CaseEditPageState extends State<CaseEditPage> {
                     break;
                 }
             }
-        } catch (e) {}
+        } catch (e) {
+            debugPrint('location lookup failed: $e'); // TODO: remove after testing
+        }
 
         if (offices.containsKey(office)) {
             setState(() => tempPersonal!['office'] = office);
