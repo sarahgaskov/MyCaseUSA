@@ -7,10 +7,14 @@ import 'services/notifications.dart';
 Future<void> main() async {
 	WidgetsFlutterBinding.ensureInitialized();
 	await dotenv.load(fileName: '.env');
-	await startNotifications();
-	
 	runApp(const MaterialApp(
 		debugShowCheckedModeBanner: false,
 		home: DashboardPage()
 	));
+
+	try {
+		await startNotifications().timeout(const Duration(seconds: 10));
+	} catch (e) {
+		debugPrint('Notification setup failed: $e');
+	}
 }

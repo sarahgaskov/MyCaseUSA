@@ -13,3 +13,5 @@
 *.iml
 /android
 /ios
+
+*.sh
