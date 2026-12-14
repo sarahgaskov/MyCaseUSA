@@ -41,14 +41,14 @@ class SettingsPageState extends State<SettingsPage> {
 
                         children:[
                             DropdownButtonFormField<bool>(
-                                initialValue: prefs!.getBool('reminders') ?? true,
+                                initialValue: prefs!.getBool('statusNotifications') ?? true,
 
                                 items: const [
-                                    DropdownMenuItem(value: true, child: Text('Enable reminders')),
-                                    DropdownMenuItem(value: false, child: Text('Disable reminders')),
+                                    DropdownMenuItem(value: true, child: Text('Enable case status notifications')),
+                                    DropdownMenuItem(value: false, child: Text('Disable case status notifications')),
                                 ],
 
-                                onChanged: (value) => prefs!.setBool('reminders', value!),
+                                onChanged: (value) => prefs!.setBool('statusNotifications', value!),
                             ),
 
                             ElevatedButton(

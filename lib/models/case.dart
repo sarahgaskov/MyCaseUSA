@@ -1,5 +1,7 @@
 import 'event.dart';
 
+enum CaseStatus {inProgress, actionRequired, approved, denied}
+
 // case snapshot
 class Case {
 	final String receipt;
@@ -20,6 +22,21 @@ class Case {
 		this.submitted = '',
 		required this.events,
 	});
+
+	CaseStatus get statusType {
+		final value = status.toLowerCase();
+
+		if (['denied', 'rejected', 'revoked', 'withdrawn', 'terminated'].any(value.contains)) {
+			return CaseStatus.denied;
+		}
+		if (['approved', 'approval', 'card was produced', 'card is being produced', 'card was mailed', 'card was delivered', 'oath ceremony', 'certificate of naturalization'].any(value.contains)) {
+			return CaseStatus.approved;
+		}
+		if (['action required', 'request for evidence', 'request for initial evidence', 'request for additional evidence', 'respond', 'interview was scheduled', 'interview is scheduled', 'biometrics appointment'].any(value.contains)) {
+			return CaseStatus.actionRequired;
+		}
+		return CaseStatus.inProgress;
+	}
 
 	
 	//make case from json

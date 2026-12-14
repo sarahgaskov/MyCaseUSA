@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 Future<String?> showInputPopup(BuildContext context, String header, String prompt) async {
-    final TextEditingController controller = TextEditingController();
+    String input = '';
 
-    final String? input = await showDialog<String>(
+    return showDialog<String>(
         context: context,
         barrierDismissible: false,
 
@@ -12,8 +12,8 @@ Future<String?> showInputPopup(BuildContext context, String header, String promp
                 title: Text(header),
                     
                 content: TextField(
-                    controller: controller,
                     autofocus: true,
+                    onChanged: (value) => input = value,
                     decoration: InputDecoration(
                         hintText: prompt,
                     ),
@@ -25,14 +25,11 @@ Future<String?> showInputPopup(BuildContext context, String header, String promp
                         child: const Text('Cancel'),
                     ),
                     TextButton(
-                        onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+                        onPressed: () => Navigator.of(dialogContext).pop(input),
                         child: const Text('Confirm'),
                     ),
                 ],
             );
         }
     );
-
-    controller.dispose();
-    return input;
 }

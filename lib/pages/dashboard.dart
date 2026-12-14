@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api.dart';
+import '../services/notifications.dart';
 import '../models/case.dart';
 import '../models/event.dart';
 import '../widgets/popups.dart';
@@ -110,6 +111,7 @@ class DashboardPageState extends State<DashboardPage>{
     @override
     void initState() {
         super.initState();
+        requestNotificationPermission();
         loadCases();
     }
 
@@ -219,6 +221,7 @@ class DashboardPageState extends State<DashboardPage>{
     Future<void> refresh() async{
         final prefs = await SharedPreferences.getInstance();
         final receipts = prefs.getStringList('receipts') ?? [];
+        final notificationsEnabled = prefs.getBool('statusNotifications') ?? true;
 
         if (_refreshing || receipts.isEmpty) { return; }
 
@@ -226,12 +229,18 @@ class DashboardPageState extends State<DashboardPage>{
 
         final updated = <String, Case>{};
         final fetched = <String, dynamic>{};
+        final statusChanges = <Case>[];
 
         for (var receipt in receipts) {
             try {
                 final json = await api.getCaseJson(receipt);
-                updated[receipt] = Case.fromJson(json);
+                final linkedCase = Case.fromJson(json);
+                final oldCase = cases[receipt];
+                updated[receipt] = linkedCase;
                 fetched[receipt] = json;
+                if (oldCase != null && oldCase.status != linkedCase.status) {
+                    statusChanges.add(linkedCase);
+                }
             } catch(e) {
                 showMessage('Could not refresh $receipt');
             }
@@ -246,6 +255,12 @@ class DashboardPageState extends State<DashboardPage>{
                 casePersonal[receipt] ??= newCasePersonal();
             }
         });
+
+        if (notificationsEnabled) {
+            for (final linkedCase in statusChanges) {
+                await showStatusNotification(linkedCase);
+            }
+        }
     }
 
 
@@ -281,7 +296,18 @@ class DashboardPageState extends State<DashboardPage>{
         return Card(
             elevation: 1,
             child: ListTile(
-                title: Text(nickname.isEmpty ? linkedCase.form : nickname),
+                title: Row(children: [
+                    Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                            color: statusColor(linkedCase.statusType),
+                            shape: BoxShape.circle,
+                        ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(nickname.isEmpty ? linkedCase.form : nickname)),
+                ]),
                 subtitle: Text(linkedCase.status),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(
@@ -326,6 +352,14 @@ class DashboardPageState extends State<DashboardPage>{
             ),
         );
     }
-}
 
+    Color statusColor(CaseStatus status) {
+        return switch (status) {
+            CaseStatus.inProgress => Colors.yellow,
+            CaseStatus.actionRequired => Colors.blue,
+            CaseStatus.approved => Colors.green,
+            CaseStatus.denied => Colors.red,
+        };
+    }
+}
 
