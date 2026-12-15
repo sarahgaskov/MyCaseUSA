@@ -198,11 +198,24 @@ class CaseEditPageState extends State<CaseEditPage> {
         String office = '';
 
         try {
-            await Geolocator.requestPermission();
-            final position = await Geolocator.getCurrentPosition(
-                // time limit so it stops waiting if no location is found
-                locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 20)),
-            );
+            var permission = await Geolocator.checkPermission();
+            if (permission == LocationPermission.denied) {
+                permission = await Geolocator.requestPermission();
+            }
+            if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+                throw Exception('location permission denied');
+            }
+
+            Position? position;
+            try {
+                position = await Geolocator.getCurrentPosition(
+                    locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
+                );
+            } catch (e) {
+                debugPrint('no fresh location ($e), trying last known'); // TODO: remove after testing
+                position = await Geolocator.getLastKnownPosition();
+            }
+            if (position == null) throw Exception('no location available');
 
             final places = await Geocoding().placemarkFromCoordinates(position.latitude, position.longitude);
             final zip = places.isEmpty ? '' : places.first.postalCode ?? '';
@@ -220,6 +233,8 @@ class CaseEditPageState extends State<CaseEditPage> {
         } catch (e) {
             debugPrint('location lookup failed: $e'); // TODO: remove after testing
         }
+
+        if (!mounted) return; // page was closed while waiting
 
         if (offices.containsKey(office)) {
             setState(() => tempPersonal!['office'] = office);
